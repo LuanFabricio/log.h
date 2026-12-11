@@ -33,7 +33,6 @@ typedef enum {
 
 const char* log_cstr_label(const Log_Label label);
 const char* log_cstr_label_fg_color(const Log_Label label);
-void log_config_setup(Log_Config cfg);
 void log_config_append(Log_Config* cfg, FILE* file);
 
 #define _log_format(file, label, ...)\
@@ -60,24 +59,22 @@ void log_config_append(Log_Config* cfg, FILE* file);
 		fflush(file);\
 	} while(0)
 
-#define log_format(label, ...)\
+#define log_format(log_cfg, label, ...)\
 	do { \
-		for (uint32_t i = 0; i < __log_config.files.size; i++) { \
-			FILE* file = __log_config.files.items[i]; \
+		for (uint32_t i = 0; i < log_cfg.files.size; i++) { \
+			FILE* file = log_cfg.files.items[i]; \
 			if (file == NULL) { file = stdout; } \
 			_log_format(file, label, __VA_ARGS__); \
 		} \
 	} while(0)
 
-#define log_panic(...)\
+#define log_panic(log_cfg, ...)\
 	do {\
-		log_format(LOG_LABEL_ERROR, __VA_ARGS__);\
+		log_format(log_cfg, LOG_LABEL_ERROR, __VA_ARGS__);\
 		assert(false);\
 	} while(0)
 
 #ifdef LOG_H_IMPLEMENTATION
-static Log_Config __log_config = {0};
-
 const char* log_cstr_label(const Log_Label label)
 {
 	switch (label) {
@@ -102,31 +99,22 @@ const char* log_cstr_label_fg_color(const Log_Label label)
 	return "";
 }
 
-void log_config_setup(Log_Config cfg)
-{
-	if (cfg.files.items == NULL) {
-		log_format(LOG_LABEL_WARNING, "`cfg.files.items` is a `NULL` ptr. The `files` remains the same.\n");
-		return;
-	}
-	__log_config = cfg;
-}
-
 void log_config_append(Log_Config *cfg, FILE* file)
 {
 	Log_File_Array *file_array = &(cfg->files);
 	if ((file_array->size + 1) >= file_array->capacity) {
-		log_format(LOG_LABEL_WARNING, "`files` is full \n");
+		_log_format(stdout, LOG_LABEL_WARNING, "`files` is full \n");
 		return;
 	}
 
 	if (file == NULL) {
-		log_format(LOG_LABEL_WARNING, "`file` is a `NULL` ptr.\n");
+		_log_format(stdout, LOG_LABEL_WARNING, "`file` is a `NULL` ptr.\n");
 		return;
 	}
 
 	file_array->items[file_array->size++] = file;
 }
 
-#endif
+#endif // LOG_H_IMPLEMENTATION
 
-#endif
+#endif // __LOG_H__
